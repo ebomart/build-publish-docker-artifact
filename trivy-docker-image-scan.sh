@@ -1,4 +1,3 @@
-```bash
 #!/bin/bash
 
 dockerImageName="$1"
@@ -11,7 +10,7 @@ fi
 echo "Scanning Docker image: $dockerImageName"
 
 docker run --rm \
-  -v "$WORKSPACE:/root/.cache/" \
+  -v "$GITHUB_WORKSPACE:/root/.cache/" \
   aquasec/trivy:0.58.1 \
   -q image --exit-code 1 --severity CRITICAL --light "$dockerImageName"
 
@@ -28,4 +27,3 @@ elif [[ "$exit_code" -ne 0 ]]; then
 else
     echo "Trivy scan passed"
 fi
-```
