@@ -1,20 +1,31 @@
+```bash
 #!/bin/bash
 
-dockerImageName=$(awk 'NR==1 {print $2}' Dockerfile)
-echo "$dockerImageName"
+dockerImageName="$1"
 
-docker run --rm -v "$WORKSPACE:/root/.cache/" aquasec/trivy:0.58.1 -q image --exit-code 1 --severity CRITICAL --light "$dockerImageName"
-
-# Trivy scan result processing
-exit_code=$?
-echo "Exit Code : $exit_code"
-
-# Check scan results
-if [[ "$exit_code" == 1 ]]; then
-    echo "Image scanning failed. Vulnerabilities found, not failing build"
-    echo "---------------------------------------------------------------"
-    # echo "Please fix the vulnerabilities"
-    # exit 0
-else
-    echo "Image scanning passed. No CRITICAL vulnerabilities found"
+if [[ -z "$dockerImageName" ]]; then
+    echo "ERROR: Docker image name is required"
+    exit 2
 fi
+
+echo "Scanning Docker image: $dockerImageName"
+
+docker run --rm \
+  -v "$WORKSPACE:/root/.cache/" \
+  aquasec/trivy:0.58.1 \
+  -q image --exit-code 1 --severity CRITICAL --light "$dockerImageName"
+
+exit_code=$?
+
+echo "Trivy Exit Code: $exit_code"
+
+if [[ "$exit_code" -eq 1 ]]; then
+    echo "CRITICAL vulnerabilities found"
+    exit 1
+elif [[ "$exit_code" -ne 0 ]]; then
+    echo "Trivy scan failed due to an execution error"
+    exit "$exit_code"
+else
+    echo "Trivy scan passed"
+fi
+```
