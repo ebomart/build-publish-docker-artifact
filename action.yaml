@@ -51,12 +51,13 @@ inputs:
 runs:
   using: "composite"
   steps:
+    # Prepare Dockerfile
     - name: Prepare Dockerfile
       shell: bash
       env:
         DOCKER_FILE: ${{ inputs.file }}
       run: |
-        echo "Dockerfile input: $DOCKER_FILE"
+        echo "Dockerfile input: '$DOCKER_FILE'"
 
         if [[ -z "$DOCKER_FILE" ]]; then
           echo "ERROR: Dockerfile input is empty"
@@ -70,19 +71,23 @@ runs:
 
         cp "$DOCKER_FILE" "${{ github.action_path }}/Dockerfile"
 
+    # Authenticate with Google Cloud
     - id: auth
       uses: google-github-actions/auth@v1
       with:
         credentials_json: ${{ inputs.google_private_key }}
 
+    # Setup Google Cloud SDK
     - id: set-up-cloud-sdk
       uses: google-github-actions/setup-gcloud@v1
 
+    # Configure Docker authentication
     - id: configure-docker
       shell: bash
       run: |
         gcloud auth configure-docker us-docker.pkg.dev --quiet
 
+    # Build Docker image
     - id: docker-build
       shell: bash
       env:
@@ -93,6 +98,16 @@ runs:
           -t "${{ inputs.registry_host }}/${{ inputs.gke_project }}/${{ inputs.repository }}/${{ inputs.image_name }}:${{ inputs.sha }}" \
           "${{ github.workspace }}"
 
+    # Scan Docker image using Trivy
+    - name: Run Trivy Docker Image Scan
+      shell: bash
+      run: |
+        chmod +x "${{ github.action_path }}/trivy-docker-image-scan.sh"
+
+        "${{ github.action_path }}/trivy-docker-image-scan.sh" \
+          "${{ inputs.registry_host }}/${{ inputs.gke_project }}/${{ inputs.repository }}/${{ inputs.image_name }}:${{ inputs.sha }}"
+
+    # Push Docker image to Artifact Registry
     - id: publish-to-registry
       shell: bash
       run: |
