@@ -1,4 +1,3 @@
-```yaml
 name: "Build and push image"
 description: "Builds and pushes an image to a registry"
 
@@ -49,15 +48,9 @@ inputs:
     required: false
     default: ""
 
-outputs:
-  container_image_exists:
-    description: "Check if image exists in GCR registry"
-    value: ${{ steps.check-image-exists.outputs.exists }}
-
 runs:
   using: "composite"
   steps:
-
     - name: Prepare Dockerfile
       shell: bash
       env:
@@ -78,7 +71,6 @@ runs:
       run: |
         gcloud auth configure-docker us-docker.pkg.dev --quiet
 
-    # Build Docker image
     - id: docker-build
       shell: bash
       env:
@@ -88,11 +80,7 @@ runs:
           -t "${{ inputs.registry_host }}/${{ inputs.gke_project }}/${{ inputs.repository }}/${{ inputs.image_name }}:${{ inputs.sha }}" \
           .
 
-    # Trivy scanning disabled
-
-    # Push Docker image to Artifact Registry
     - id: publish-to-registry
       shell: bash
       run: |
         docker push "${{ inputs.registry_host }}/${{ inputs.gke_project }}/${{ inputs.repository }}/${{ inputs.image_name }}:${{ inputs.sha }}"
-```
