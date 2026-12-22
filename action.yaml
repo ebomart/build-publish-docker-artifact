@@ -1,137 +1,98 @@
+```yaml
+name: "Build and push image"
+description: "Builds and pushes an image to a registry"
 
-    name: "Build and push image"
-    description: "Builds and pushes an image to a registry"
-    
-    inputs:
-      file:
-        description: "Docker file"
-        required: true
-      registry_host:
-        description: "Image registry host e.g. us.gcr.io"
-        required: true
-      gke_project:
-        description: "Name of gke project"
-        required: true
-      repository:
-        description: "Name of the artifact repository"
-        required: true
-      image_name:
-        description: "Name of image"
-        required: true
-      sha:
-        description: "Image tag"
-        required: true
-        # default: ${{ github.sha }}
-      google_private_key:
-        description: "Key to connect to Google cloud"
-        required: true
-      registry_username:
-        description: "Registry username"
-        required: false
-      registry_password:
-        description: "Registry password"
-        required: false
-      docker_build_args:
-        description: "Docker build arguments"
-        required: false
-        default: ""
-      npm_token:
-        description: "Environment variable"
-        required: false
-        default: ""
+inputs:
+  file:
+    description: "Docker file"
+    required: true
 
-    outputs:
-      container_image_exists:
-        description: "Check if image exists in GCR registry"
-        value: ${{ steps.check-image-exists.outputs.exists }}
-      
-    runs:
-      using: "composite"
-      steps:
-      - run: cat $docker_file > ${{ github.action_path }}/Dockerfile
-        env:
-          docker_file: ${{ inputs.file }}
-        shell: bash
+  registry_host:
+    description: "Image registry host e.g. us.gcr.io"
+    required: true
 
-      - id: auth
-        uses: google-github-actions/auth@v1
-        with:
-          credentials_json: ${{ inputs.google_private_key }}
+  gke_project:
+    description: "Name of gke project"
+    required: true
 
-      - id: set-up-cloud-sdk
-        uses: google-github-actions/setup-gcloud@v1
+  repository:
+    description: "Name of the artifact repository"
+    required: true
 
-      - id: configure-docker
-        shell: bash
-        run: |
-          gcloud auth configure-docker us-docker.pkg.dev
-      
-        
-     # - id: docker-build
-      #  env:
-       #   NPM_TOKEN: ${{ inputs.npm_token }}
-       # shell: bash
-    #run: |
-       #   docker build ${{ inputs.docker_build_args }} -t "${{ inputs.registry_host }}/${{ inputs.gke_project }}/${{ inputs.repository }}/${{ inputs.image_name }}:${{ inputs.sha }}" .
+  image_name:
+    description: "Name of image"
+    required: true
 
-     # - id: set-execute-permission
-       # shell: bash
-      #  run: chmod +x ${{ github.action_path }}/trivy-docker-image-scan.sh
-          
-    #  - run: ${{ github.action_path }}/trivy-docker-image-scan.sh
-       # shell: bash
+  sha:
+    description: "Image tag"
+    required: true
 
-      # Push the Docker image to Google Container Registry
-     # - id: publish-to-registry
-    #    shell: bash
-     #   run: |
-     #     docker push ${{ inputs.registry_host }}/${{ inputs.gke_project }}/${{ inputs.repository }}/${{ inputs.image_name }}:${{ inputs.sha }}
-            
-      # - id: check-image-exists
-      #   shell: bash
-      #   run: |
-      #       set +e
-      #       tags=$(gcloud container images list-tags ${{ inputs.registry_host }}/${{ inputs.gke_project }}/${{ inputs.image_name }} --filter="tags:${{ inputs.sha }}" --format=json)
-      #       if [[ "$tags" == "[]" ]]; then
-      #           echo "Image not found, Building"
-      #           echo "::set-output name=exists::0"
-      #       else
-      #           echo "::set-output name=exists::1"
-      #           echo "Image already exists"
-      #       fi
-    
-      # - name: Login to Container Registry
-      #   uses: docker/login-action@v1
-      #   with:
-      #     registry: ${{ inputs.registry_host }}
-      #     username: ${{ inputs.registry_username }}
-      #     password: ${{ inputs.registry_password }}
-    
-      # - name: Set branch name as env variable
-      #   run: |
-      #     currentbranch=$(echo ${GITHUB_REF##*/})
-      #     echo "running on $currentbranch"
-      #     echo "BRANCH=$currentbranch" >> $GITHUB_ENV
-      #   shell: bash
-    
-      # - name: Compose build ${{ inputs.service }}
-      #   shell: bash
-      #   run: sudo -E docker-compose build ${{ inputs.service }}
-      #   working-directory: ./src
-      #   env:
-      #     TAG: ${{ env.BRANCH }}
-      #     REGISTRY: ${{ inputs.registry_endpoint }}
-    
-      # - name: Compose push ${{ inputs.service }}
-      #   shell: bash
-      #   run: sudo -E docker-compose push ${{ inputs.service }}
-      #   working-directory: ./src
-      #   env:
-      #     TAG: ${{ env.BRANCH }}
-      #     REGISTRY: ${{ inputs.registry_endpoint }}
-    
-      # - name: Create multiarch manifest
-      #   shell: bash
-      #   run: |
-      #     docker --config ~/.docker manifest create ${{ inputs.registry_endpoint }}/${{ inputs.image_name }}:${{ env.BRANCH }} ${{ inputs.registry_endpoint }}/${{ inputs.image_name }}:linux-${{ env.BRANCH }}
-      #     docker --config ~/.docker manifest push ${{ inputs.registry_endpoint }}/${{ inputs.image_name }}:${{ env.BRANCH }}
+  google_private_key:
+    description: "Key to connect to Google cloud"
+    required: true
+
+  registry_username:
+    description: "Registry username"
+    required: false
+
+  registry_password:
+    description: "Registry password"
+    required: false
+
+  docker_build_args:
+    description: "Docker build arguments"
+    required: false
+    default: ""
+
+  npm_token:
+    description: "Environment variable"
+    required: false
+    default: ""
+
+outputs:
+  container_image_exists:
+    description: "Check if image exists in GCR registry"
+    value: ${{ steps.check-image-exists.outputs.exists }}
+
+runs:
+  using: "composite"
+  steps:
+
+    - name: Prepare Dockerfile
+      shell: bash
+      env:
+        docker_file: ${{ inputs.file }}
+      run: |
+        cat "$docker_file" > "${{ github.action_path }}/Dockerfile"
+
+    - id: auth
+      uses: google-github-actions/auth@v1
+      with:
+        credentials_json: ${{ inputs.google_private_key }}
+
+    - id: set-up-cloud-sdk
+      uses: google-github-actions/setup-gcloud@v1
+
+    - id: configure-docker
+      shell: bash
+      run: |
+        gcloud auth configure-docker us-docker.pkg.dev --quiet
+
+    # Build Docker image
+    - id: docker-build
+      shell: bash
+      env:
+        NPM_TOKEN: ${{ inputs.npm_token }}
+      run: |
+        docker build ${{ inputs.docker_build_args }} \
+          -t "${{ inputs.registry_host }}/${{ inputs.gke_project }}/${{ inputs.repository }}/${{ inputs.image_name }}:${{ inputs.sha }}" \
+          .
+
+    # Trivy scanning disabled
+
+    # Push Docker image to Artifact Registry
+    - id: publish-to-registry
+      shell: bash
+      run: |
+        docker push "${{ inputs.registry_host }}/${{ inputs.gke_project }}/${{ inputs.repository }}/${{ inputs.image_name }}:${{ inputs.sha }}"
+```
